@@ -31,8 +31,14 @@ pub struct ThresholdConfig {
     pub save_min: f64,
     /// Minimum score to save as strong long-TTL memory
     pub strong_min: f64,
-    /// Minimum pain score for single-shot long retention & promotion candidate
+    /// Minimum pain score for promoting to the `pain` layer (long retention)
     pub pain_min: f64,
+    /// Minimum pain score when the semantic judge explicitly classified `layer == "pain"`
+    pub pain_layer_min: f64,
+    /// Minimum pain score for single-shot promotion queue entry
+    pub promotion_pain_min: f64,
+    /// Minimum promotion probability for profile-layer auto-enqueue on ingest
+    pub promotion_prob_min: f64,
     /// Minimum relevance score when filtering recall hits via Jev
     pub recall_min: f64,
     /// Minimum access count before an active memory becomes a promotion candidate
@@ -78,7 +84,10 @@ impl Default for ThresholdConfig {
         Self {
             save_min: 0.68,
             strong_min: 0.90,
-            pain_min: 0.85,
+            pain_min: 0.75,
+            pain_layer_min: 0.68,
+            promotion_pain_min: 0.80,
+            promotion_prob_min: 0.90,
             recall_min: 0.55,
             promote_access_count: 3,
         }
@@ -123,7 +132,7 @@ impl Default for EngramConfig {
             thresholds: ThresholdConfig::default(),
             ttl: TtlConfig::default(),
             trash_retention_days: 30,
-            brief_max_chars: 900,
+            brief_max_chars: 960,
             brief_max_items: 8,
             ingest: IngestConfig::default(),
         }

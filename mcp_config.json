@@ -1,8 +1,14 @@
 {
   "mcpServers": {
     "engram": {
-      "command": "${PLUGIN_ROOT}/bin/engram",
-      "args": ["serve-mcp", "--data-dir", "${PLUGIN_DATA}"]
+      "command": "/bin/sh",
+      "args": [
+        "-c",
+        "if [ -n \"${PLUGIN_ROOT:-}\" ]; then exec \"${PLUGIN_ROOT}/bin/engram\" serve-mcp; fi; exec ./bin/engram serve-mcp"
+      ],
+      "env": {
+        "AGENT_HOST": "antigravity"
+      }
     }
   }
 }

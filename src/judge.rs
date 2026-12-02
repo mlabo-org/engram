@@ -14,6 +14,8 @@ pub struct IngestJudgment {
     pub pain_score: f64,
     pub layer: String, // "profile" | "episode" | "pain" | "ephemeral"
     pub promotion_worthy: bool,
+    #[serde(default)]
+    pub promotion_prob: f64,
     pub confidence: f64,
     pub judge_kind: String, // "jev" | "local"
     pub reason: String,
@@ -179,7 +181,8 @@ impl JudgeRouter {
             save_score,
             pain_score,
             layer,
-            promotion_worthy: promotion_prob >= 0.78,
+            promotion_worthy: promotion_prob >= 0.90,
+            promotion_prob,
             confidence,
             judge_kind: "jev".to_string(),
             reason: format!(
@@ -288,6 +291,7 @@ pub fn local_judge_ingest(user_text: &str, assistant_text: &str) -> IngestJudgme
             pain_score: 0.0,
             layer: "ephemeral".to_string(),
             promotion_worthy: false,
+            promotion_prob: 0.0,
             confidence: 0.85,
             judge_kind: "local".to_string(),
             reason: "local: short utterance (<12 chars)".to_string(),
@@ -351,6 +355,7 @@ pub fn local_judge_ingest(user_text: &str, assistant_text: &str) -> IngestJudgme
         pain_score,
         layer,
         promotion_worthy,
+        promotion_prob: if promotion_worthy { 0.90 } else { 0.0 },
         confidence: 0.65,
         judge_kind: "local".to_string(),
         reason: format!(

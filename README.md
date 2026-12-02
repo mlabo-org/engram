@@ -14,7 +14,7 @@ It gives coding agents a **forget-by-default, TTL-first** cross-session memory l
 - **Strict boundary between contracts and memory**: Engram stores enduring user style (`profile`), ongoing context (`episode`), and costly failure lessons (`pain`). It never silently edits `AGENTS.md` / `GEMINI.md` / `SKILL.md`; repeated hits and high-pain lessons are queued in `promotion_queue` for explicit human review.
 - **Separation of powers**: The conversational LLM does not decide what to remember or forget. Deterministic Rust + SQLite manages decay clocks and audit trails, while a pluggable gatekeeper evaluates candidates asynchronously during sleep consolidation.
 - **Prompt-cache safe**: No per-turn dynamic memory injection. Use `engram hook-brief` (or MCP `brain_brief`) once at session start and call MCP `brain_recall` only when deeper context is needed.
-- **Zero plaintext secrets**: `PLUGIN_ROOT` stays immutable and public-safe; SQLite data lives in `PLUGIN_DATA` (or your OS app data directory). Secret-like tokens and private key blocks are automatically redacted to `[REDACTED]` before storage or external judge calls.
+- **Zero plaintext secrets**: `PLUGIN_ROOT` stays immutable and public-safe; SQLite data lives in your OS app data directory by default (override via `ENGRAM_DATA_DIR` or `--data-dir`), shared cleanly across MCP, hooks, CLI, viewer, and scheduled sleep. Secret-like tokens and private key blocks are automatically redacted to `[REDACTED]` before storage or external judge calls.
 
 ## Requirements
 
@@ -95,7 +95,7 @@ Persistent state is stored outside the repository under `--data-dir`, `ENGRAM_DA
 - `brain.sqlite`: WAL-mode SQLite database with 6 tables (`memories`, `memories_fts` FTS5 `trigram`, `memory_events`, `consolidation_runs`, `promotion_queue`, `schema_migrations`).
 - `config.json`: Auto-generated on first run:
   - `judge_mode`: `"auto"` (uses `typesafe-keychain` if available, else `"local"`), `"jev"`, or `"local"`
-  - `thresholds`: `save_min` (`0.68`), `strong_min` (`0.90`), `pain_min` (`0.85`), `recall_min` (`0.55`), `promote_access_count` (`3`)
+  - `thresholds`: `save_min` (`0.68`), `strong_min` (`0.90`), `pain_min` (`0.75`), `pain_layer_min` (`0.68`), `promotion_pain_min` (`0.80`), `promotion_prob_min` (`0.90`), `recall_min` (`0.55`), `promote_access_count` (`3`)
   - `ttl`: tentative episode (`14d`), strong episode (`60d`), profile (`90d`), pain (`180d`), recall bonus (`+14d`, cap `180d`)
   - `ingest`: Antigravity `transcript.jsonl` enabled by default; Claude Code (`claude_enabled`) and Codex (`codex_enabled`) directories are opt-in; optional `scope_rules` for custom keyword-to-scope mapping.
 

@@ -14,7 +14,7 @@
 - **契約と記憶の厳格分離**：扱うのはユーザー像（`profile`）・進行中文脈（`episode`）・強い訂正や致命的な教訓（`pain`）のみ。`AGENTS.md` / `GEMINI.md` / `SKILL.md` を裏から書き換えず、昇格候補は `promotion_queue` で人間の承認を待ちます。
 - **三役分担（迎合・自己防衛の隔離）**：会話当事者の LLM に採否を決めさせず、忘却時計＝Rust＋SQLite、海馬検問＝第三者審判（Jev またはローカル）、ログ吸い上げ＆整理＝非同期睡眠バッチ（`engram sleep`）に分離しています。
 - **プロンプトキャッシュ非破壊**：毎ターンの動的メモリ注入を行いません。セッション起動時 1 回の極薄ブリーフ（`engram hook-brief` / MCP `brain_brief`）と、必要なときだけ呼ぶオンデマンド MCP `brain_recall` の二段構えです。
-- **ゼロ秘密・データ完全分離**：リポジトリ（`PLUGIN_ROOT`）は不変かつ公開可能に保ち、SQLite DB は `PLUGIN_DATA`（または OS 標準アプリデータ領域）へ分離します。API キーや秘密鍵パターンは保存・外部審判送信前に自動で `[REDACTED]` へマスクされます。
+- **ゼロ秘密・データ完全分離**：リポジトリ（`PLUGIN_ROOT`）は不変かつ公開可能に保ち、SQLite DB はデフォルトで OS 標準アプリデータ領域へ分離します（`ENGRAM_DATA_DIR` または `--data-dir` で上書き可）。MCP・フック・CLI・ビューア・定期睡眠のすべてが同じ DB を共有します。API キーや秘密鍵パターンは保存・外部審判送信前に自動で `[REDACTED]` へマスクされます。
 
 ## 動作要件
 
@@ -95,7 +95,7 @@ macOS の `launchd` エージェント（`dev.engram.sleep`）を登録すると
 - `brain.sqlite`：WAL モードの SQLite 6 テーブル構成（`memories`、`memories_fts` FTS5 `trigram`、`memory_events`、`consolidation_runs`、`promotion_queue`、`schema_migrations`）。
 - `config.json`（初回自動生成）：
   - `judge_mode`：`"auto"`（`typesafe-keychain` があれば Jev、無ければ `"local"`）、`"jev"`、`"local"`
-  - `thresholds`：`save_min`（`0.68`）、`strong_min`（`0.90`）、`pain_min`（`0.85`）、`recall_min`（`0.55`）、`promote_access_count`（`3`）
+  - `thresholds`：`save_min`（`0.68`）、`strong_min`（`0.90`）、`pain_min`（`0.75`）、`pain_layer_min`（`0.68`）、`promotion_pain_min`（`0.80`）、`promotion_prob_min`（`0.90`）、`recall_min`（`0.55`）、`promote_access_count`（`3`）
   - `ttl`：仮置きエピソード（14 日）、強いエピソード（60 日）、プロファイル（90 日）、痛み枠（180 日）、想起ボーナス（+14 日・上限 180 日）
   - `ingest`：Antigravity `transcript.jsonl` は既定有効、Claude Code / Codex はオプトイン、任意の `scope_rules`（キーワード→スコープ対応）を設定可能。
 

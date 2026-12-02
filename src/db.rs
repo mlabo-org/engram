@@ -232,6 +232,14 @@ pub struct DbStats {
     pub consolidation_runs: i64,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RebalanceReport {
+    pub dry_run: bool,
+    pub promoted_to_pain: usize,
+    pub added_pain_promotions: usize,
+    pub pruned_pending_promotions: usize,
+}
+
 pub struct BrainDb {
     conn: Connection,
 }
@@ -424,7 +432,11 @@ impl BrainDb {
             sql.push_str(" AND (scope = ? OR scope = 'global')");
             vals.push(rusqlite::types::Value::Text(sc.to_string()));
         }
-        sql.push_str(" ORDER BY pinned DESC, importance DESC, updated_at DESC LIMIT ?");
+        if layer == Some("pain") {
+            sql.push_str(" ORDER BY pinned DESC, pain_score DESC, updated_at DESC LIMIT ?");
+        } else {
+            sql.push_str(" ORDER BY pinned DESC, importance DESC, updated_at DESC LIMIT ?");
+        }
         vals.push(rusqlite::types::Value::Integer(limit.max(1) as i64));
 
         let mut stmt = self.conn.prepare(&sql).map_err(|e| e.to_string())?;
@@ -819,31 +831,177 @@ impl BrainDb {
     }
 
     /// Build a compact SessionStart brief (bounded by max_chars and max_items to preserve prompt cache).
+    /// Prioritizes `pain` lessons first, formats each entry cleanly within a per-item budget,
+    /// and never chops a line mid-sentence once at least one line is included.
     pub fn build_brief(&self, scope: Option<&str>, cfg: &EngramConfig) -> Result<String, String> {
-        let profiles = self.list_memories(Some("active"), Some("profile"), scope, 4)?;
-        let pains = self.list_memories(Some("active"), Some("pain"), scope, 2)?;
-        let episodes = self.list_memories(Some("active"), Some("episode"), scope, 4)?;
+        let pains = self.list_memories(Some("active"), Some("pain"), scope, 3)?;
+        let profiles = self.list_memories(Some("active"), Some("profile"), scope, 3)?;
+        let episodes = self.list_memories(Some("active"), Some("episode"), scope, 2)?;
 
+        let per_item_max = (cfg.brief_max_chars / cfg.brief_max_items.max(1)).clamp(80, 125);
         let mut lines: Vec<String> = Vec::new();
-        let mut count = 0usize;
-        for m in profiles.into_iter().chain(pains).chain(episodes) {
-            if count >= cfg.brief_max_items {
+        let mut used_chars = 0usize;
+
+        for m in pains.into_iter().chain(profiles).chain(episodes) {
+            if lines.len() >= cfg.brief_max_items {
                 break;
             }
-            let title_clean = m.title.trim_end_matches("...").trim();
-            let line = if !title_clean.is_empty() && m.summary.starts_with(title_clean) {
-                format!("- [{}] {}", m.layer, m.summary)
+            let line = format_brief_line(&m, per_item_max);
+            let line_len = line.chars().count();
+            let sep = if lines.is_empty() { 0 } else { 1 };
+            if !lines.is_empty() && used_chars + sep + line_len > cfg.brief_max_chars {
+                continue;
+            }
+            let fitted = if lines.is_empty() && line_len > cfg.brief_max_chars {
+                truncate_chars(&line, cfg.brief_max_chars)
             } else {
-                format!("- [{}] {}: {}", m.layer, m.title, m.summary)
+                line
             };
-            lines.push(line);
-            count += 1;
+            used_chars += sep + fitted.chars().count();
+            lines.push(fitted);
         }
         if lines.is_empty() {
             return Ok(String::new());
         }
-        let body = lines.join("\n");
-        Ok(truncate_chars(&body, cfg.brief_max_chars))
+        Ok(lines.join("\n"))
+    }
+
+    /// Re-align existing memories and pending promotions with updated threshold policy.
+    /// Safe & idempotent: promotes high-pain active memories to `pain`, ensures strong pain items
+    /// are queued for promotion, and removes low-signal pending queue noise (without marking
+    /// `dismissed`, so future repeated recalls can still promote them).
+    pub fn rebalance_db(&self, cfg: &EngramConfig, dry_run: bool) -> Result<RebalanceReport, String> {
+        let now = Utc::now();
+        let now_str = now.to_rfc3339();
+        let pain_exp = (now + Duration::seconds(cfg.ttl.pain_secs.max(60))).to_rfc3339();
+
+        let mut report = RebalanceReport {
+            dry_run,
+            promoted_to_pain: 0,
+            added_pain_promotions: 0,
+            pruned_pending_promotions: 0,
+        };
+
+        // 1. Promote active non-pain rows with pain_score >= pain_min into `pain` layer
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, pinned, ttl_seconds, expires_at
+                 FROM memories
+                 WHERE status = 'active'
+                   AND layer != 'pain'
+                   AND pain_score >= ?1
+                   AND (pinned = 1 OR expires_at IS NULL OR expires_at > ?2)",
+            )
+            .map_err(|e| e.to_string())?;
+        let to_pain: Vec<(String, i64, Option<i64>, Option<String>)> = stmt
+            .query_map(params![cfg.thresholds.pain_min, now_str], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+            })
+            .map_err(|e| e.to_string())?
+            .flatten()
+            .collect();
+        drop(stmt);
+
+        for (id, pinned, ttl_secs, expires_at) in &to_pain {
+            report.promoted_to_pain += 1;
+            if !dry_run {
+                let new_ttl = ttl_secs
+                    .unwrap_or(0)
+                    .max(cfg.ttl.pain_secs);
+                let new_exp = if *pinned != 0 {
+                    None
+                } else {
+                    match expires_at.as_deref() {
+                        Some(cur) if cur > pain_exp.as_str() => Some(cur.to_string()),
+                        _ => Some(pain_exp.clone()),
+                    }
+                };
+                self.conn
+                    .execute(
+                        "UPDATE memories
+                         SET layer = 'pain', ttl_seconds = ?1, expires_at = ?2, updated_at = ?3
+                         WHERE id = ?4",
+                        params![new_ttl, new_exp, now_str, id],
+                    )
+                    .map_err(|e| format!("failed to rebalance memory to pain: {}", e))?;
+                self.log_event(
+                    Some(id),
+                    "edited",
+                    "local",
+                    None,
+                    &format!("rebalance: promoted to pain (pain_min={:.2})", cfg.thresholds.pain_min),
+                    "{}",
+                )?;
+            }
+        }
+
+        // 2. Ensure strong pain memories (>= promotion_pain_min) are in promotion_queue
+        let mut strong_stmt = self
+            .conn
+            .prepare(
+                "SELECT m.id, m.title, m.summary
+                 FROM memories m
+                 WHERE m.status = 'active'
+                   AND m.pain_score >= ?1
+                   AND (m.pinned = 1 OR m.expires_at IS NULL OR m.expires_at > ?2)
+                   AND NOT EXISTS (SELECT 1 FROM promotion_queue p WHERE p.memory_id = m.id)",
+            )
+            .map_err(|e| e.to_string())?;
+        let missing_pain_promos: Vec<(String, String, String)> = strong_stmt
+            .query_map(params![cfg.thresholds.promotion_pain_min, now_str], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+            })
+            .map_err(|e| e.to_string())?
+            .flatten()
+            .collect();
+        drop(strong_stmt);
+
+        for (mem_id, title, summary) in &missing_pain_promos {
+            report.added_pain_promotions += 1;
+            if !dry_run {
+                self.ensure_promotion_candidate(
+                    mem_id,
+                    "rule",
+                    "GEMINI.md / AGENTS.md",
+                    &format!("- [{}] {}", title, summary),
+                )?;
+            }
+        }
+
+        // 3. Prune low-signal pending promotions that haven't earned recall-based or strong-pain promotion
+        let mut prune_stmt = self
+            .conn
+            .prepare(
+                "SELECT p.id
+                 FROM promotion_queue p
+                 JOIN memories m ON m.id = p.memory_id
+                 WHERE p.status = 'pending'
+                   AND m.access_count < ?1
+                   AND m.pain_score < ?2
+                   AND NOT (m.layer = 'profile' AND m.importance >= 0.88)",
+            )
+            .map_err(|e| e.to_string())?;
+        let prune_ids: Vec<String> = prune_stmt
+            .query_map(
+                params![cfg.thresholds.promote_access_count, cfg.thresholds.promotion_pain_min],
+                |r| r.get(0),
+            )
+            .map_err(|e| e.to_string())?
+            .flatten()
+            .collect();
+        drop(prune_stmt);
+
+        for pid in &prune_ids {
+            report.pruned_pending_promotions += 1;
+            if !dry_run {
+                self.conn
+                    .execute("DELETE FROM promotion_queue WHERE id = ?1", params![pid])
+                    .map_err(|e| format!("failed to prune pending promotion: {}", e))?;
+            }
+        }
+
+        Ok(report)
     }
 
     pub fn list_events(&self, limit: usize) -> Result<Vec<MemoryEvent>, String> {
@@ -1108,6 +1266,33 @@ fn normalize_layer(raw: &str) -> String {
     }
 }
 
+fn format_brief_line(m: &Memory, max_chars: usize) -> String {
+    let prefix = format!("- [{}] ", m.layer);
+    let budget = max_chars.saturating_sub(prefix.chars().count()).max(32);
+    let compact_summary = collapse_whitespace(&m.summary);
+    let body = if let Some((left, right)) = compact_summary.split_once(" → ") {
+        let sep_len = 3; // " → "
+        let side_budget = budget.saturating_sub(sep_len) / 2;
+        let l = truncate_chars(left.trim(), side_budget.max(16));
+        let r = truncate_chars(right.trim(), budget.saturating_sub(sep_len + l.chars().count()).max(16));
+        format!("{} → {}", l, r)
+    } else {
+        let title_clean = collapse_whitespace(m.title.trim_end_matches("...").trim());
+        if !title_clean.is_empty() && compact_summary.starts_with(&title_clean) {
+            truncate_chars(&compact_summary, budget)
+        } else if title_clean.is_empty() {
+            truncate_chars(&compact_summary, budget)
+        } else {
+            truncate_chars(&format!("{}: {}", title_clean, compact_summary), budget)
+        }
+    };
+    format!("{}{}", prefix, body)
+}
+
+fn collapse_whitespace(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 fn row_to_memory(r: &rusqlite::Row<'_>) -> rusqlite::Result<Memory> {
     let tags_raw: String = r.get(6)?;
     let tags: Vec<String> = serde_json::from_str(&tags_raw).unwrap_or_default();
@@ -1234,5 +1419,76 @@ mod tests {
         db.resolve_promotion(&promos[0].id, false).unwrap();
         db.reinforce_memory(&m2.id, &cfg, "昇格", "local", Some(0.8)).unwrap();
         assert!(db.list_promotions(Some("pending")).unwrap().is_empty());
+    }
+
+    #[test]
+    fn build_brief_prioritizes_pain_and_avoids_midline_truncation() {
+        let db = BrainDb::open_in_memory().unwrap();
+        let mut cfg = EngramConfig::default();
+        cfg.brief_max_chars = 300;
+        cfg.brief_max_items = 6;
+
+        let mut pain_low = sample_memory("軽め地雷", "軽め指摘 → 軽め修正", Some(3600));
+        pain_low.layer = "pain".to_string();
+        pain_low.pain_score = 0.76;
+        pain_low.importance = 0.95; // higher importance, lower pain_score
+
+        let mut pain_high = sample_memory("重め地雷", "リポ見ずに一般論を語るな → 実物確認してから回答します", Some(3600));
+        pain_high.layer = "pain".to_string();
+        pain_high.pain_score = 0.88;
+        pain_high.importance = 0.88;
+
+        let prof = sample_memory("方針", "OS Keychain以外禁止 → Keychainのみ使います", Some(3600));
+
+        db.insert_memory(&prof, "jev", Some(0.9), "seed").unwrap();
+        db.insert_memory(&pain_low, "jev", Some(0.95), "seed").unwrap();
+        db.insert_memory(&pain_high, "jev", Some(0.88), "seed").unwrap();
+
+        let brief = db.build_brief(None, &cfg).unwrap();
+        let lines: Vec<&str> = brief.lines().collect();
+        assert!(lines.len() >= 3);
+        // Pain comes first, ordered by pain_score DESC (not importance)
+        assert!(lines[0].starts_with("- [pain] ") && lines[0].contains("リポ見ずに"));
+        assert!(lines[1].starts_with("- [pain] ") && lines[1].contains("軽め指摘"));
+        assert!(lines[2].starts_with("- [profile] "));
+        assert!(brief.chars().count() <= cfg.brief_max_chars);
+    }
+
+    #[test]
+    fn rebalance_promotes_high_pain_episodes_and_prunes_low_signal_promotions() {
+        let db = BrainDb::open_in_memory().unwrap();
+        let cfg = EngramConfig::default(); // pain_min=0.75, promotion_pain_min=0.80
+
+        // Episode with pain_score 0.82 -> should become `pain` and enter promotion_queue
+        let mut ep_pain = sample_memory("未検証コミット", "動かさずに確認するな → テスト後に確定します", Some(3600));
+        ep_pain.layer = "episode".to_string();
+        ep_pain.pain_score = 0.82;
+        ep_pain.importance = 0.82;
+        let ep_pain_row = db.insert_memory(&ep_pain, "jev", Some(0.82), "seed").unwrap();
+
+        // Low-signal episode sitting in promotion_queue with 0 recalls -> should be pruned
+        let mut ep_noise = sample_memory("雑談メモ", "普通のエピソード → 了解です", Some(3600));
+        ep_noise.layer = "episode".to_string();
+        ep_noise.pain_score = 0.10;
+        ep_noise.importance = 0.80;
+        let ep_noise_row = db.insert_memory(&ep_noise, "jev", Some(0.80), "seed").unwrap();
+        db.ensure_promotion_candidate(&ep_noise_row.id, "skill", "SKILL.md", "noise").unwrap();
+
+        let dry = db.rebalance_db(&cfg, true).unwrap();
+        assert_eq!(dry.promoted_to_pain, 1);
+        assert_eq!(dry.added_pain_promotions, 1);
+        assert_eq!(dry.pruned_pending_promotions, 1);
+        // Dry run must not mutate
+        assert_eq!(db.get_memory(&ep_pain_row.id).unwrap().unwrap().layer, "episode");
+
+        let applied = db.rebalance_db(&cfg, false).unwrap();
+        assert_eq!(applied.promoted_to_pain, 1);
+        assert_eq!(applied.added_pain_promotions, 1);
+        assert_eq!(applied.pruned_pending_promotions, 1);
+        assert_eq!(db.get_memory(&ep_pain_row.id).unwrap().unwrap().layer, "pain");
+
+        let promos = db.list_promotions(Some("pending")).unwrap();
+        assert_eq!(promos.len(), 1);
+        assert_eq!(promos[0].memory_id, ep_pain_row.id);
     }
 }

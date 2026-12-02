@@ -118,7 +118,8 @@ pub fn run_sleep(
                 }
             }
 
-            let is_pain = j.pain_score >= cfg.thresholds.pain_min;
+            let is_pain = j.pain_score >= cfg.thresholds.pain_min
+                || (j.layer == "pain" && j.pain_score >= cfg.thresholds.pain_layer_min);
             let is_strong = j.save_score >= cfg.thresholds.strong_min;
             let is_save = j.save_score >= cfg.thresholds.save_min;
 
@@ -147,6 +148,10 @@ pub fn run_sleep(
                 ("episode".to_string(), cfg.ttl.episode_tentative_secs)
             };
 
+            let promote_on_ingest = (is_pain && j.pain_score >= cfg.thresholds.promotion_pain_min)
+                || (final_layer == "profile"
+                    && j.promotion_prob >= cfg.thresholds.promotion_prob_min);
+
             let detail = format!("User:\n{}\n\nAssistant:\n{}", cand.user_text, cand.assistant_text);
             let source_ref = format!("{}#L{}", src.path.display(), cand.line_number);
 
@@ -158,7 +163,7 @@ pub fn run_sleep(
                         final_layer, j.save_score, j.judge_kind, cand.title
                     ));
                 }
-                if is_pain || j.promotion_worthy {
+                if promote_on_ingest {
                     report.promotions_enqueued += 1;
                 }
                 continue;
@@ -190,7 +195,7 @@ pub fn run_sleep(
                 ));
             }
 
-            if is_pain || j.promotion_worthy {
+            if promote_on_ingest {
                 let target_kind = if is_pain { "rule" } else { "skill" };
                 let target_hint = if is_pain {
                     "GEMINI.md / AGENTS.md"

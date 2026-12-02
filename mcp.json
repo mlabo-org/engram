@@ -4,7 +4,7 @@
     "engram": {
       "type": "stdio",
       "command": "./bin/engram",
-      "args": ["serve-mcp", "--data-dir", "${PLUGIN_DATA}"]
+      "args": ["serve-mcp"]
     }
   }
 }

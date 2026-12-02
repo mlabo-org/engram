@@ -122,6 +122,13 @@ enum Commands {
     },
     /// Export active memories as JSON
     Export,
+    /// Re-align existing memories and pending promotion queue with current thresholds
+    Rebalance {
+        #[arg(long)]
+        dry_run: bool,
+        #[arg(long)]
+        json: bool,
+    },
     /// Check environment readiness (DB, Jev binary, host log paths)
     Doctor,
 }
@@ -416,6 +423,22 @@ fn run() -> Result<(), String> {
             println!("{}", serde_json::to_string_pretty(&items).unwrap_or_default());
             Ok(())
         }
+        Commands::Rebalance { dry_run, json } => load_or_init_config(&data_dir).and_then(|cfg| {
+            let db = BrainDb::open(&data_dir.join("brain.sqlite"))?;
+            let rep = db.rebalance_db(&cfg, dry_run)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&rep).unwrap_or_default());
+            } else {
+                println!(
+                    "Engram rebalance ({}) — promoted_to_pain={}, added_pain_promotions={}, pruned_pending_promotions={}",
+                    if rep.dry_run { "dry-run" } else { "applied" },
+                    rep.promoted_to_pain,
+                    rep.added_pain_promotions,
+                    rep.pruned_pending_promotions
+                );
+            }
+            Ok(())
+        }),
         Commands::Doctor => load_or_init_config(&data_dir).and_then(|cfg| {
             let db_path = data_dir.join("brain.sqlite");
             let _db = BrainDb::open(&db_path)?;
