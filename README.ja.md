@@ -32,7 +32,7 @@ cargo --version
 ## ビルドと導入
 
 ```bash
-git clone <this-repo-url> engram
+git clone https://github.com/mlabo-org/engram.git
 cd engram
 ./scripts/build.sh
 ```

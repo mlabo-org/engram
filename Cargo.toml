@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "Portable SQLite hippocampal memory plugin for AI coding agents with TTL forgetting, pluggable semantic gatekeeping (local / Jev), sleep-batch log ingestion, MCP server, and local HTML viewer."
 license = "MIT"
+repository = "https://github.com/mlabo-org/engram"
 
 [[bin]]
 name = "engram"
