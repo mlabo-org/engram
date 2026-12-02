@@ -1,0 +1,12 @@
+/target
+/.engram-data
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+.env
+.env.*
+.DS_Store
+/bin/engram
+/bin/.engram.tmp.*
+/docs/raw-*

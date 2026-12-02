@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "engram",
+  "version": "0.1.0",
+  "description": "Portable SQLite hippocampal memory plugin for AI coding agents: TTL-first forgetting, pluggable semantic gatekeeping (zero-dependency local or TypeSafe/Jev), asynchronous sleep-batch log consolidation, cache-safe MCP recall, and a local HTML viewer.",
+  "author": {
+    "name": "Makoto Suzuki"
+  },
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "hippocampus",
+    "sqlite",
+    "fts5",
+    "ttl",
+    "mcp",
+    "jev",
+    "agent-plugins"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "engram",
+  "version": "0.1.0",
+  "description": "Portable SQLite hippocampal memory plugin with TTL forgetting, pluggable semantic gatekeeping, sleep-batch consolidation, MCP server, and local HTML viewer."
+}

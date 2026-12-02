@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Engram — Hippocampal Memory Viewer</title>
+  <link rel="stylesheet" href="/macos-local-html.css" />
+  <style>
+    body { margin: 0; background: var(--mlh-bg); color: var(--mlh-text); font-family: var(--mlh-font); }
+    .eg-wrap { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; }
+    .eg-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .eg-title { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+    .eg-sub { font-size: 12px; color: var(--mlh-muted); margin-top: 3px; font-family: var(--mlh-mono); }
+    .eg-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .eg-stat { background: var(--mlh-surface); border: 1px solid var(--mlh-line); border-radius: var(--mlh-radius); padding: 12px 14px; }
+    .eg-stat-label { font-size: 11px; color: var(--mlh-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .eg-stat-val { font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .eg-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--mlh-line); margin-bottom: 16px; flex-wrap: wrap; }
+    .eg-tab { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 9px 14px; font: inherit; font-size: 13px; font-weight: 600; color: var(--mlh-muted); cursor: pointer; }
+    .eg-tab.is-active { color: var(--mlh-accent); border-bottom-color: var(--mlh-accent); }
+    .eg-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .eg-input, .eg-select, .eg-textarea { background: var(--mlh-surface-solid); color: var(--mlh-text); border: 1px solid var(--mlh-line-strong); border-radius: var(--mlh-radius-sm); padding: 6px 10px; font: inherit; font-size: 13px; }
+    .eg-input { min-width: 340px; }
+    .eg-form-grid .eg-input { min-width: 0; width: 100%; box-sizing: border-box; }
+    .eg-textarea { width: 100%; min-height: 70px; box-sizing: border-box; resize: vertical; }
+    .eg-list { display: flex; flex-direction: column; gap: 10px; }
+    .eg-card { background: var(--mlh-surface); border: 1px solid var(--mlh-line); border-radius: var(--mlh-radius); padding: 14px 16px; }
+    .eg-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .eg-card-title { font-size: 15px; font-weight: 650; margin: 0; }
+    .eg-card-summary { margin: 6px 0 8px; font-size: 13.5px; line-height: 1.55; color: var(--mlh-text); }
+    .eg-card-detail { margin: 8px 0; padding: 8px 10px; border-radius: var(--mlh-radius-sm); background: var(--mlh-surface-muted); font-size: 12px; font-family: var(--mlh-mono); white-space: pre-wrap; max-height: 180px; overflow: auto; }
+    .eg-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 11.5px; color: var(--mlh-muted); }
+    .eg-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--mlh-surface-muted); color: var(--mlh-text); }
+    .eg-chip[data-layer="profile"] { background: var(--mlh-accent-soft); color: var(--mlh-accent); }
+    .eg-chip[data-layer="episode"] { background: var(--mlh-green-soft); color: var(--mlh-green); }
+    .eg-chip[data-layer="pain"] { background: var(--mlh-red-soft); color: var(--mlh-red); }
+    .eg-chip[data-layer="promotion_candidate"] { background: var(--mlh-purple-soft); color: var(--mlh-purple); }
+    .eg-ttl-bar { width: 110px; height: 6px; border-radius: 999px; background: var(--mlh-surface-muted); overflow: hidden; display: inline-block; vertical-align: middle; }
+    .eg-ttl-fill { display: block; height: 100%; background: var(--mlh-green); border-radius: 999px; }
+    .eg-ttl-fill.is-warn { background: var(--mlh-orange); }
+    .eg-ttl-fill.is-danger { background: var(--mlh-red); }
+    .eg-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .eg-panel { background: var(--mlh-surface); border: 1px solid var(--mlh-line); border-radius: var(--mlh-radius); padding: 14px 16px; margin-bottom: 14px; }
+    .eg-edit-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--mlh-line-strong); }
+    .eg-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .eg-toast { position: fixed; right: 20px; bottom: 20px; background: var(--mlh-surface-solid); border: 1px solid var(--mlh-line-strong); box-shadow: var(--mlh-shadow); padding: 10px 14px; border-radius: var(--mlh-radius); font-size: 13px; display: none; z-index: 100; }
+    .eg-hidden { display: none; }
+    table.eg-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.eg-table th, table.eg-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--mlh-line); vertical-align: top; }
+    table.eg-table th { font-size: 11px; color: var(--mlh-muted); text-transform: uppercase; }
+    .eg-mono { font-family: var(--mlh-mono); font-size: 11.5px; }
+  </style>
+</head>
+<body>
+  <div class="eg-wrap">
+    <div class="eg-header">
+      <div>
+        <h1 class="eg-title">Engram — Hippocampal Memory</h1>
+        <div class="eg-sub" id="eg-subtitle">Loading...</div>
+      </div>
+      <div class="eg-actions">
+        <button class="mlh-button is-quiet" id="btn-sweep">Sweep TTL</button>
+        <button class="mlh-button is-quiet" id="btn-sleep-dry">Sleep Dry-Run</button>
+        <button class="mlh-button is-primary" id="btn-sleep-run">Run Sleep Batch</button>
+        <button class="mlh-button is-quiet" id="btn-refresh">Refresh</button>
+      </div>
+    </div>
+
+    <div class="eg-stats" id="eg-stats"></div>
+
+    <div class="eg-tabs">
+      <button class="eg-tab is-active" data-tab="active">Active Memories</button>
+      <button class="eg-tab" data-tab="promotions">Promotion Queue</button>
+      <button class="eg-tab" data-tab="audit">Sleep &amp; Audit Log</button>
+      <button class="eg-tab" data-tab="trash">Forgotten (Trash)</button>
+    </div>
+
+    <!-- Tab 1: Active Memories -->
+    <section id="tab-active">
+      <div class="eg-toolbar">
+        <input class="eg-input" id="search-q" type="search" placeholder="Search memories (FTS5 trigram + short-query fallback)..." />
+        <select class="eg-select" id="filter-layer">
+          <option value="all">All layers</option>
+          <option value="profile">profile</option>
+          <option value="episode">episode</option>
+          <option value="pain">pain</option>
+          <option value="promotion_candidate">promotion_candidate</option>
+        </select>
+        <button class="mlh-button is-quiet" id="btn-toggle-add">+ New Memory</button>
+      </div>
+
+      <div class="eg-panel eg-hidden" id="add-panel">
+        <div class="eg-form-grid">
+          <input class="eg-input" id="new-title" placeholder="Title (short heading)" />
+          <select class="eg-select" id="new-layer">
+            <option value="profile">profile</option>
+            <option value="episode" selected>episode</option>
+            <option value="pain">pain</option>
+          </select>
+          <input class="eg-input" id="new-scope" value="global" placeholder="Scope (global / project:foo)" />
+          <input class="eg-input" id="new-tags" placeholder="Tags (comma separated)" />
+        </div>
+        <textarea class="eg-textarea" id="new-summary" placeholder="Summary (1-2 concise lines)"></textarea>
+        <textarea class="eg-textarea" id="new-detail" placeholder="Detail (optional)" style="margin-top:8px;"></textarea>
+        <div class="eg-actions" style="margin-top:10px;">
+          <label style="font-size:12.5px; display:flex; align-items:center; gap:6px;">
+            <input type="checkbox" id="new-pinned" /> Pin (no TTL expiry)
+          </label>
+          <button class="mlh-button is-primary" id="btn-save-new">Save Memory</button>
+        </div>
+      </div>
+
+      <div class="eg-list" id="active-list"></div>
+    </section>
+
+    <!-- Tab 2: Promotion Queue -->
+    <section id="tab-promotions" class="eg-hidden">
+      <div class="eg-list" id="promo-list"></div>
+    </section>
+
+    <!-- Tab 3: Sleep & Audit Log -->
+    <section id="tab-audit" class="eg-hidden">
+      <div class="eg-panel">
+        <h3 style="margin:0 0 10px; font-size:14px;">Sleep Checkpoints (consolidation_runs)</h3>
+        <div style="overflow:auto;">
+          <table class="eg-table" id="runs-table"></table>
+        </div>
+      </div>
+      <div class="eg-panel">
+        <h3 style="margin:0 0 10px; font-size:14px;">Audit Events (memory_events)</h3>
+        <div style="overflow:auto;">
+          <table class="eg-table" id="events-table"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Trash -->
+    <section id="tab-trash" class="eg-hidden">
+      <div class="eg-list" id="trash-list"></div>
+    </section>
+  </div>
+
+  <div class="eg-toast" id="toast"></div>
+
+  <script>
+    let currentTab = 'active';
+    let sleepBusy = false;
+    const memoryCache = new Map();
+    const promoCache = new Map();
+    const hdrs = { 'Content-Type': 'application/json', 'X-Engram-Client': 'ui' };
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    }
+
+    function ttlInfo(m) {
+      if (m.pinned || !m.expires_at) return { label: 'Pinned / No TTL', pct: 100, cls: '' };
+      const now = Date.now();
+      const exp = Date.parse(m.expires_at);
+      const totalMs = (m.ttl_seconds || 14 * 86400) * 1000;
+      const remMs = Math.max(0, exp - now);
+      const pct = Math.min(100, Math.round((remMs / totalMs) * 100));
+      const days = (remMs / 86400000).toFixed(1);
+      const cls = pct < 15 ? 'is-danger' : (pct < 40 ? 'is-warn' : '');
+      return { label: `${days}d left`, pct, cls };
+    }
+
+    async function apiGet(url) {
+      const r = await fetch(url);
+      return r.json();
+    }
+
+    async function apiPost(url, body) {
+      const r = await fetch(url, { method: 'POST', headers: hdrs, body: JSON.stringify(body) });
+      return r.json();
+    }
+
+    async function loadOverview() {
+      const d = await apiGet('/api/overview');
+      const s = d.stats;
+      document.getElementById('eg-subtitle').textContent =
+        `Judge: ${d.judge_backend} | save_min=${d.config.thresholds.save_min} | DB: ${d.data_dir}/brain.sqlite`;
+      document.getElementById('eg-stats').innerHTML = `
+        <div class="eg-stat"><div class="eg-stat-label">Active Memories</div><div class="eg-stat-val">${s.active_total}</div></div>
+        <div class="eg-stat"><div class="eg-stat-label">Profile / Pain</div><div class="eg-stat-val">${s.active_profile} / ${s.active_pain}</div></div>
+        <div class="eg-stat"><div class="eg-stat-label">Episodes</div><div class="eg-stat-val">${s.active_episode}</div></div>
+        <div class="eg-stat"><div class="eg-stat-label">Expiring &lt;48h</div><div class="eg-stat-val">${s.expiring_within_48h}</div></div>
+        <div class="eg-stat"><div class="eg-stat-label">Promotion Queue</div><div class="eg-stat-val">${s.pending_promotions}</div></div>
+        <div class="eg-stat"><div class="eg-stat-label">Trash (30d)</div><div class="eg-stat-val">${s.forgotten_trash}</div></div>
+      `;
+    }
+
+    async function loadActive() {
+      const q = document.getElementById('search-q').value.trim();
+      const layer = document.getElementById('filter-layer').value;
+      const d = await apiGet(`/api/memories?status=active&layer=${encodeURIComponent(layer)}&q=${encodeURIComponent(q)}`);
+      const el = document.getElementById('active-list');
+      memoryCache.clear();
+      if (!d.items || d.items.length === 0) {
+        el.innerHTML = `<div class="eg-panel">No active memories yet. Click "Run Sleep Batch" or "+ New Memory".</div>`;
+        return;
+      }
+      el.innerHTML = d.items.map(m => {
+        memoryCache.set(m.id, m);
+        const t = ttlInfo(m);
+        const tags = (m.tags || []).map(x => `<span class="eg-chip">#${esc(x)}</span>`).join(' ');
+        const detailHtml = m.detail ? `<details><summary style="font-size:12px;color:var(--mlh-muted);cursor:pointer;">Detail</summary><div class="eg-card-detail">${esc(m.detail)}</div></details>` : '';
+        return `
+          <div class="eg-card" data-card-id="${esc(m.id)}">
+            <div class="eg-card-top">
+              <div><h3 class="eg-card-title">${esc(m.title)}</h3></div>
+              <div class="eg-actions">
+                <button class="mlh-button is-small is-quiet" data-action="edit" data-id="${esc(m.id)}">Edit</button>
+                <button class="mlh-button is-small is-quiet" data-action="pin" data-id="${esc(m.id)}" data-next-pin="${!m.pinned}">${m.pinned ? 'Unpin' : 'Pin'}</button>
+                <button class="mlh-button is-small is-danger" data-action="forget" data-id="${esc(m.id)}">Forget</button>
+              </div>
+            </div>
+            <p class="eg-card-summary">${esc(m.summary)}</p>
+            ${detailHtml}
+            <div class="eg-meta">
+              <span class="eg-chip" data-layer="${esc(m.layer)}">${esc(m.layer)}</span>
+              <span class="eg-chip">${esc(m.scope)}</span>
+              ${tags}
+              <span>score ${Number(m.importance).toFixed(2)}</span>
+              <span>recalled ${m.access_count}x</span>
+              <span><span class="eg-ttl-bar"><span class="eg-ttl-fill ${t.cls}" style="width:${t.pct}%"></span></span> ${esc(t.label)}</span>
+              <span class="eg-mono">${esc(m.source_host)}</span>
+            </div>
+            <div class="eg-edit-box eg-hidden" id="edit-${esc(m.id)}">
+              <div class="eg-form-grid">
+                <input class="eg-input" data-field="title" value="${esc(m.title)}" />
+                <select class="eg-select" data-field="layer">
+                  <option value="profile" ${m.layer === 'profile' ? 'selected' : ''}>profile</option>
+                  <option value="episode" ${m.layer === 'episode' ? 'selected' : ''}>episode</option>
+                  <option value="pain" ${m.layer === 'pain' ? 'selected' : ''}>pain</option>
+                  <option value="promotion_candidate" ${m.layer === 'promotion_candidate' ? 'selected' : ''}>promotion_candidate</option>
+                </select>
+                <input class="eg-input" data-field="scope" value="${esc(m.scope)}" />
+              </div>
+              <textarea class="eg-textarea" data-field="summary">${esc(m.summary)}</textarea>
+              <textarea class="eg-textarea" data-field="detail" style="margin-top:8px;">${esc(m.detail || '')}</textarea>
+              <div class="eg-actions" style="margin-top:8px;">
+                <button class="mlh-button is-small is-primary" data-action="save-edit" data-id="${esc(m.id)}">Save Changes</button>
+                <button class="mlh-button is-small is-quiet" data-action="cancel-edit" data-id="${esc(m.id)}">Cancel</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function loadPromotions() {
+      const d = await apiGet('/api/promotions');
+      const el = document.getElementById('promo-list');
+      promoCache.clear();
+      if (!d.items || d.items.length === 0) {
+        el.innerHTML = `<div class="eg-panel">No promotion candidates in queue.</div>`;
+        return;
+      }
+      el.innerHTML = d.items.map(p => {
+        promoCache.set(p.id, p);
+        return `
+        <div class="eg-card">
+          <div class="eg-card-top">
+            <div>
+              <h3 class="eg-card-title">[${esc(p.target_kind)}] ${esc(p.memory_title)}</h3>
+              <div class="eg-sub">Target hint: ${esc(p.target_hint)} | Status: ${esc(p.status)}</div>
+            </div>
+            <div class="eg-actions">
+              <button class="mlh-button is-small is-quiet" data-action="copy-promo" data-id="${esc(p.id)}">Copy</button>
+              ${p.status === 'pending' ? `
+                <button class="mlh-button is-small is-primary" data-action="resolve-promo" data-id="${esc(p.id)}" data-approve="true">Approve</button>
+                <button class="mlh-button is-small is-danger" data-action="resolve-promo" data-id="${esc(p.id)}" data-approve="false">Dismiss</button>
+              ` : ''}
+            </div>
+          </div>
+          <div class="eg-card-detail">${esc(p.proposal_text)}</div>
+        </div>`;
+      }).join('');
+    }
+
+    async function loadAudit() {
+      const d = await apiGet('/api/audit');
+      document.getElementById('runs-table').innerHTML = `
+        <thead><tr><th>Host</th><th>Session</th><th>Lines</th><th>Status</th><th>Processed</th></tr></thead>
+        <tbody>${(d.runs || []).map(r => `
+          <tr>
+            <td>${esc(r.host)}</td>
+            <td class="eg-mono">${esc(r.session_id.slice(0, 12))}</td>
+            <td>${r.last_line_offset}</td>
+            <td>${esc(r.status)}</td>
+            <td class="eg-mono">${esc(r.processed_at)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="5">No sleep runs yet.</td></tr>'}</tbody>
+      `;
+      document.getElementById('events-table').innerHTML = `
+        <thead><tr><th>Time</th><th>Event</th><th>Judge</th><th>Score</th><th>Reason</th></tr></thead>
+        <tbody>${(d.events || []).map(e => `
+          <tr>
+            <td class="eg-mono">${esc(e.created_at)}</td>
+            <td><span class="eg-chip">${esc(e.event_type)}</span></td>
+            <td>${esc(e.judge_kind)}</td>
+            <td>${e.score != null ? Number(e.score).toFixed(2) : '-'}</td>
+            <td>${esc(e.reason)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="5">No audit events yet.</td></tr>'}</tbody>
+      `;
+    }
+
+    async function loadTrash() {
+      const d = await apiGet('/api/memories?status=forgotten');
+      const el = document.getElementById('trash-list');
+      if (!d.items || d.items.length === 0) {
+        el.innerHTML = `<div class="eg-panel">Trash is empty.</div>`;
+        return;
+      }
+      el.innerHTML = d.items.map(m => `
+        <div class="eg-card">
+          <div class="eg-card-top">
+            <div><h3 class="eg-card-title">${esc(m.title)}</h3></div>
+            <div class="eg-actions">
+              <button class="mlh-button is-small is-primary" data-action="restore" data-id="${esc(m.id)}">Restore</button>
+            </div>
+          </div>
+          <p class="eg-card-summary">${esc(m.summary)}</p>
+          <div class="eg-meta"><span class="eg-chip" data-layer="${esc(m.layer)}">${esc(m.layer)}</span><span>updated ${esc(m.updated_at)}</span></div>
+        </div>
+      `).join('');
+    }
+
+    async function refreshAll() {
+      await loadOverview();
+      if (currentTab === 'active') await loadActive();
+      if (currentTab === 'promotions') await loadPromotions();
+      if (currentTab === 'audit') await loadAudit();
+      if (currentTab === 'trash') await loadTrash();
+    }
+
+    // Event delegation avoids unsafe inline onclick quoting bugs
+    document.addEventListener('click', async (ev) => {
+      const btn = ev.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+
+      if (action === 'edit') {
+        const box = document.getElementById('edit-' + id);
+        if (box) box.classList.toggle('eg-hidden');
+      } else if (action === 'cancel-edit') {
+        const box = document.getElementById('edit-' + id);
+        if (box) box.classList.add('eg-hidden');
+      } else if (action === 'save-edit') {
+        const box = document.getElementById('edit-' + id);
+        if (!box) return;
+        const payload = {
+          id,
+          title: box.querySelector('[data-field="title"]').value,
+          layer: box.querySelector('[data-field="layer"]').value,
+          scope: box.querySelector('[data-field="scope"]').value,
+          summary: box.querySelector('[data-field="summary"]').value,
+          detail: box.querySelector('[data-field="detail"]').value
+        };
+        const res = await apiPost('/api/memories/update', payload);
+        if (res.error) { toast('Error: ' + res.error); return; }
+        toast('Updated memory');
+        refreshAll();
+      } else if (action === 'pin') {
+        const pinned = btn.dataset.nextPin === 'true';
+        await apiPost('/api/memories/pin', { id, pinned });
+        toast(pinned ? 'Pinned memory' : 'Unpinned memory');
+        refreshAll();
+      } else if (action === 'forget') {
+        await apiPost('/api/memories/forget', { id });
+        toast('Moved to 30-day trash');
+        refreshAll();
+      } else if (action === 'restore') {
+        await apiPost('/api/memories/restore', { id });
+        toast('Restored memory');
+        refreshAll();
+      } else if (action === 'copy-promo') {
+        const p = promoCache.get(id);
+        if (p) {
+          await navigator.clipboard.writeText(p.proposal_text);
+          toast('Copied proposal to clipboard');
+        }
+      } else if (action === 'resolve-promo') {
+        const approve = btn.dataset.approve === 'true';
+        await apiPost('/api/promotions/resolve', { id, approve });
+        toast(approve ? 'Marked promoted' : 'Dismissed');
+        refreshAll();
+      }
+    });
+
+    document.querySelectorAll('.eg-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTab = btn.dataset.tab;
+        document.querySelectorAll('.eg-tab').forEach(b => b.classList.toggle('is-active', b === btn));
+        ['active', 'promotions', 'audit', 'trash'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('eg-hidden', t !== currentTab);
+        });
+        refreshAll();
+      });
+    });
+
+    document.getElementById('search-q').addEventListener('input', () => { clearTimeout(window._st); window._st = setTimeout(loadActive, 180); });
+    document.getElementById('filter-layer').addEventListener('change', loadActive);
+    document.getElementById('btn-refresh').addEventListener('click', refreshAll);
+    document.getElementById('btn-toggle-add').addEventListener('click', () => {
+      document.getElementById('add-panel').classList.toggle('eg-hidden');
+    });
+    document.getElementById('btn-save-new').addEventListener('click', async () => {
+      const payload = {
+        title: document.getElementById('new-title').value,
+        layer: document.getElementById('new-layer').value,
+        scope: document.getElementById('new-scope').value,
+        tags: document.getElementById('new-tags').value,
+        summary: document.getElementById('new-summary').value,
+        detail: document.getElementById('new-detail').value,
+        pinned: document.getElementById('new-pinned').checked
+      };
+      const res = await apiPost('/api/memories', payload);
+      if (res.error) { toast('Error: ' + res.error); return; }
+      document.getElementById('new-title').value = '';
+      document.getElementById('new-summary').value = '';
+      document.getElementById('new-detail').value = '';
+      document.getElementById('add-panel').classList.add('eg-hidden');
+      toast('Saved memory');
+      refreshAll();
+    });
+
+    document.getElementById('btn-sweep').addEventListener('click', async () => {
+      const res = await apiPost('/api/sweep', {});
+      if (res.error) { toast('Sweep error: ' + res.error); return; }
+      toast(`Swept: expired=${res.expired_to_trash}, purged=${res.trash_purged}`);
+      refreshAll();
+    });
+
+    async function triggerSleep(dryRun) {
+      if (sleepBusy) return;
+      sleepBusy = true;
+      const b1 = document.getElementById('btn-sleep-dry');
+      const b2 = document.getElementById('btn-sleep-run');
+      b1.disabled = true; b2.disabled = true;
+      toast(dryRun ? 'Running Sleep Dry-Run...' : 'Running Sleep Batch...');
+      try {
+        const rep = await apiPost('/api/sleep', { dry_run: dryRun, max_sessions: 10 });
+        if (rep.error) { toast('Sleep error: ' + rep.error); return; }
+        toast(`${dryRun ? '[Dry-Run] ' : ''}Scanned ${rep.sessions_scanned}, ingested ${rep.memories_ingested}, rejected ${rep.memories_rejected}`);
+        refreshAll();
+      } finally {
+        sleepBusy = false;
+        b1.disabled = false; b2.disabled = false;
+      }
+    }
+    document.getElementById('btn-sleep-dry').addEventListener('click', () => triggerSleep(true));
+    document.getElementById('btn-sleep-run').addEventListener('click', () => triggerSleep(false));
+
+    refreshAll();
+  </script>
+</body>
+</html>

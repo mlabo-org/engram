@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "engram": {
+      "command": "${PLUGIN_ROOT}/bin/engram",
+      "args": ["serve-mcp", "--data-dir", "${PLUGIN_DATA}"]
+    }
+  }
+}
