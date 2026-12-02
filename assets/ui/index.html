@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -11,6 +11,7 @@
     .eg-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
     .eg-title { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
     .eg-sub { font-size: 12px; color: var(--mlh-muted); margin-top: 3px; font-family: var(--mlh-mono); }
+    .eg-header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .eg-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
     .eg-stat { background: var(--mlh-surface); border: 1px solid var(--mlh-line); border-radius: var(--mlh-radius); padding: 12px 14px; }
     .eg-stat-label { font-size: 11px; color: var(--mlh-muted); text-transform: uppercase; letter-spacing: 0.04em; }
@@ -55,58 +56,70 @@
   <div class="eg-wrap">
     <div class="eg-header">
       <div>
-        <h1 class="eg-title">Engram — Hippocampal Memory</h1>
+        <h1 class="eg-title" data-i18n="appTitle">Engram — Hippocampal Memory</h1>
         <div class="eg-sub" id="eg-subtitle">Loading...</div>
       </div>
-      <div class="eg-actions">
-        <button class="mlh-button is-quiet" id="btn-sweep">Sweep TTL</button>
-        <button class="mlh-button is-quiet" id="btn-sleep-dry">Sleep Dry-Run</button>
-        <button class="mlh-button is-primary" id="btn-sleep-run">Run Sleep Batch</button>
-        <button class="mlh-button is-quiet" id="btn-refresh">Refresh</button>
+      <div class="eg-header-right">
+        <div class="mlh-toolbar is-segmented" role="group" aria-label="Language">
+          <button class="mlh-segment is-small" type="button" data-mlh-pref="lang" data-value="system" data-i18n="prefSystem">System</button>
+          <button class="mlh-segment is-small" type="button" data-mlh-pref="lang" data-value="ja">日本語</button>
+          <button class="mlh-segment is-small" type="button" data-mlh-pref="lang" data-value="en">EN</button>
+        </div>
+        <div class="mlh-toolbar is-segmented" role="group" aria-label="Theme">
+          <button class="mlh-segment is-small" type="button" data-mlh-pref="theme" data-value="system" data-i18n="themeAuto">System</button>
+          <button class="mlh-segment is-small" type="button" data-mlh-pref="theme" data-value="light" data-i18n="themeLight">Light</button>
+          <button class="mlh-segment is-small" type="button" data-mlh-pref="theme" data-value="dark" data-i18n="themeDark">Dark</button>
+        </div>
+        <div class="eg-actions">
+          <button class="mlh-button is-quiet" id="btn-sweep" data-i18n="btnSweep">Sweep TTL</button>
+          <button class="mlh-button is-quiet" id="btn-sleep-dry" data-i18n="btnSleepDry">Sleep Dry-Run</button>
+          <button class="mlh-button is-primary" id="btn-sleep-run" data-i18n="btnSleepRun">Run Sleep Batch</button>
+          <button class="mlh-button is-quiet" id="btn-refresh" data-i18n="btnRefresh">Refresh</button>
+        </div>
       </div>
     </div>
 
     <div class="eg-stats" id="eg-stats"></div>
 
     <div class="eg-tabs">
-      <button class="eg-tab is-active" data-tab="active">Active Memories</button>
-      <button class="eg-tab" data-tab="promotions">Promotion Queue</button>
-      <button class="eg-tab" data-tab="audit">Sleep &amp; Audit Log</button>
-      <button class="eg-tab" data-tab="trash">Forgotten (Trash)</button>
+      <button class="eg-tab is-active" data-tab="active" data-i18n="tabActive">Active Memories</button>
+      <button class="eg-tab" data-tab="promotions" data-i18n="tabPromotions">Promotion Queue</button>
+      <button class="eg-tab" data-tab="audit" data-i18n="tabAudit">Sleep &amp; Audit Log</button>
+      <button class="eg-tab" data-tab="trash" data-i18n="tabTrash">Forgotten (Trash)</button>
     </div>
 
     <!-- Tab 1: Active Memories -->
     <section id="tab-active">
       <div class="eg-toolbar">
-        <input class="eg-input" id="search-q" type="search" placeholder="Search memories (FTS5 trigram + short-query fallback)..." />
+        <input class="eg-input" id="search-q" type="search" />
         <select class="eg-select" id="filter-layer">
-          <option value="all">All layers</option>
+          <option value="all" data-i18n="layerAll">All layers</option>
           <option value="profile">profile</option>
           <option value="episode">episode</option>
           <option value="pain">pain</option>
           <option value="promotion_candidate">promotion_candidate</option>
         </select>
-        <button class="mlh-button is-quiet" id="btn-toggle-add">+ New Memory</button>
+        <button class="mlh-button is-quiet" id="btn-toggle-add" data-i18n="btnAdd">+ New Memory</button>
       </div>
 
       <div class="eg-panel eg-hidden" id="add-panel">
         <div class="eg-form-grid">
-          <input class="eg-input" id="new-title" placeholder="Title (short heading)" />
+          <input class="eg-input" id="new-title" />
           <select class="eg-select" id="new-layer">
             <option value="profile">profile</option>
             <option value="episode" selected>episode</option>
             <option value="pain">pain</option>
           </select>
-          <input class="eg-input" id="new-scope" value="global" placeholder="Scope (global / project:foo)" />
-          <input class="eg-input" id="new-tags" placeholder="Tags (comma separated)" />
+          <input class="eg-input" id="new-scope" value="global" />
+          <input class="eg-input" id="new-tags" />
         </div>
-        <textarea class="eg-textarea" id="new-summary" placeholder="Summary (1-2 concise lines)"></textarea>
-        <textarea class="eg-textarea" id="new-detail" placeholder="Detail (optional)" style="margin-top:8px;"></textarea>
+        <textarea class="eg-textarea" id="new-summary"></textarea>
+        <textarea class="eg-textarea" id="new-detail" style="margin-top:8px;"></textarea>
         <div class="eg-actions" style="margin-top:10px;">
           <label style="font-size:12.5px; display:flex; align-items:center; gap:6px;">
-            <input type="checkbox" id="new-pinned" /> Pin (no TTL expiry)
+            <input type="checkbox" id="new-pinned" /> <span data-i18n="labelPin">Pin (no TTL expiry)</span>
           </label>
-          <button class="mlh-button is-primary" id="btn-save-new">Save Memory</button>
+          <button class="mlh-button is-primary" id="btn-save-new" data-i18n="btnSaveMemory">Save Memory</button>
         </div>
       </div>
 
@@ -121,13 +134,13 @@
     <!-- Tab 3: Sleep & Audit Log -->
     <section id="tab-audit" class="eg-hidden">
       <div class="eg-panel">
-        <h3 style="margin:0 0 10px; font-size:14px;">Sleep Checkpoints (consolidation_runs)</h3>
+        <h3 style="margin:0 0 10px; font-size:14px;" data-i18n="headingRuns">Sleep Checkpoints (consolidation_runs)</h3>
         <div style="overflow:auto;">
           <table class="eg-table" id="runs-table"></table>
         </div>
       </div>
       <div class="eg-panel">
-        <h3 style="margin:0 0 10px; font-size:14px;">Audit Events (memory_events)</h3>
+        <h3 style="margin:0 0 10px; font-size:14px;" data-i18n="headingEvents">Audit Events (memory_events)</h3>
         <div style="overflow:auto;">
           <table class="eg-table" id="events-table"></table>
         </div>
@@ -143,11 +156,210 @@
   <div class="eg-toast" id="toast"></div>
 
   <script>
+    const I18N = {
+      en: {
+        appTitle: 'Engram — Hippocampal Memory',
+        prefSystem: 'System',
+        themeAuto: 'System',
+        themeLight: 'Light',
+        themeDark: 'Dark',
+        btnSweep: 'Sweep TTL',
+        btnSleepDry: 'Sleep Dry-Run',
+        btnSleepRun: 'Run Sleep Batch',
+        btnRefresh: 'Refresh',
+        tabActive: 'Active Memories',
+        tabPromotions: 'Promotion Queue',
+        tabAudit: 'Sleep & Audit Log',
+        tabTrash: 'Forgotten (Trash)',
+        layerAll: 'All layers',
+        btnAdd: '+ New Memory',
+        phSearch: 'Search memories (FTS5 trigram + short-query fallback)...',
+        phTitle: 'Title (short heading)',
+        phScope: 'Scope (global / project:foo)',
+        phTags: 'Tags (comma separated)',
+        phSummary: 'Summary (1-2 concise lines)',
+        phDetail: 'Detail (optional)',
+        labelPin: 'Pin (no TTL expiry)',
+        btnSaveMemory: 'Save Memory',
+        headingRuns: 'Sleep Checkpoints (consolidation_runs)',
+        headingEvents: 'Audit Events (memory_events)',
+        statActive: 'Active Memories',
+        statProfilePain: 'Profile / Pain',
+        statEpisodes: 'Episodes',
+        statExpiring: 'Expiring <48h',
+        statPromotions: 'Promotion Queue',
+        statTrash: 'Trash (30d)',
+        emptyActive: 'No active memories yet. Click "Run Sleep Batch" or "+ New Memory".',
+        emptyPromos: 'No promotion candidates in queue.',
+        emptyTrash: 'Trash is empty.',
+        emptyRuns: 'No sleep runs yet.',
+        emptyEvents: 'No audit events yet.',
+        btnEdit: 'Edit',
+        btnPin: 'Pin',
+        btnUnpin: 'Unpin',
+        btnForget: 'Forget',
+        btnSaveChanges: 'Save Changes',
+        btnCancel: 'Cancel',
+        btnCopy: 'Copy',
+        btnApprove: 'Approve',
+        btnDismiss: 'Dismiss',
+        btnRestore: 'Restore',
+        detailLabel: 'Detail',
+        pinnedNoTtl: 'Pinned / No TTL',
+        daysLeft: d => `${d}d left`,
+        recalled: n => `recalled ${n}x`,
+        score: v => `score ${v}`,
+        updated: s => `updated ${s}`,
+        targetHint: (h, st) => `Target hint: ${h} | Status: ${st}`,
+        thHost: 'Host', thSession: 'Session', thLines: 'Lines', thStatus: 'Status', thProcessed: 'Processed',
+        thTime: 'Time', thEvent: 'Event', thJudge: 'Judge', thScore: 'Score', thReason: 'Reason',
+        toastUpdated: 'Updated memory',
+        toastPinned: 'Pinned memory',
+        toastUnpinned: 'Unpinned memory',
+        toastForgot: 'Moved to 30-day trash',
+        toastRestored: 'Restored memory',
+        toastPromoted: 'Marked promoted',
+        toastDismissed: 'Dismissed',
+        toastCopied: 'Copied proposal to clipboard',
+        toastSaved: 'Saved memory',
+        toastSwept: (e, p) => `Swept: expired=${e}, purged=${p}`,
+        toastSleepRunning: dry => dry ? 'Running Sleep Dry-Run...' : 'Running Sleep Batch...',
+        toastSleepDone: (dry, r) => `${dry ? '[Dry-Run] ' : ''}Scanned ${r.sessions_scanned}, ingested ${r.memories_ingested}, rejected ${r.memories_rejected}`
+      },
+      ja: {
+        appTitle: 'Engram — 海馬メモリビューア',
+        prefSystem: 'システム',
+        themeAuto: 'システム',
+        themeLight: 'ライト',
+        themeDark: 'ダーク',
+        btnSweep: '期限掃除',
+        btnSleepDry: '睡眠ドライラン',
+        btnSleepRun: '睡眠バッチ実行',
+        btnRefresh: '更新',
+        tabActive: '有効な記憶',
+        tabPromotions: '昇格候補キュー',
+        tabAudit: '睡眠・監査ログ',
+        tabTrash: '忘却ゴミ箱 (30日)',
+        layerAll: 'すべての層',
+        btnAdd: '+ 記憶を追加',
+        phSearch: '記憶を検索（FTS5 trigram + 2文字以下補助）...',
+        phTitle: 'タイトル（短い見出し）',
+        phScope: 'スコープ（global / project:foo）',
+        phTags: 'タグ（カンマ区切り）',
+        phSummary: '要約（1〜2行）',
+        phDetail: '詳細（任意）',
+        labelPin: 'ピン留め（TTL 失効なし）',
+        btnSaveMemory: '記憶を保存',
+        headingRuns: '睡眠チェックポイント (consolidation_runs)',
+        headingEvents: '監査イベント (memory_events)',
+        statActive: '有効な記憶',
+        statProfilePain: 'プロファイル / 痛み',
+        statEpisodes: 'エピソード',
+        statExpiring: '48時間以内に失効',
+        statPromotions: '昇格待ち',
+        statTrash: 'ゴミ箱 (30日)',
+        emptyActive: '有効な記憶はまだありません。「睡眠バッチ実行」か「+ 記憶を追加」を試してください。',
+        emptyPromos: '昇格候補はありません。',
+        emptyTrash: 'ゴミ箱は空です。',
+        emptyRuns: '睡眠バッチの実行履歴はまだありません。',
+        emptyEvents: '監査イベントはまだありません。',
+        btnEdit: '編集',
+        btnPin: 'ピン留め',
+        btnUnpin: 'ピン解除',
+        btnForget: '忘却',
+        btnSaveChanges: '変更を保存',
+        btnCancel: 'キャンセル',
+        btnCopy: 'コピー',
+        btnApprove: '承認済みにする',
+        btnDismiss: '却下',
+        btnRestore: '復元',
+        detailLabel: '詳細',
+        pinnedNoTtl: 'ピン留め / 無期限',
+        daysLeft: d => `残り ${d}日`,
+        recalled: n => `想起 ${n}回`,
+        score: v => `スコア ${v}`,
+        updated: s => `更新 ${s}`,
+        targetHint: (h, st) => `昇格先候補: ${h} | 状態: ${st}`,
+        thHost: 'ホスト', thSession: 'セッション', thLines: '行数', thStatus: '状態', thProcessed: '処理時刻',
+        thTime: '時刻', thEvent: 'イベント', thJudge: '審判', thScore: 'スコア', thReason: '理由',
+        toastUpdated: '記憶を更新しました',
+        toastPinned: 'ピン留めしました',
+        toastUnpinned: 'ピン留めを解除しました',
+        toastForgot: '30日間の忘却ゴミ箱へ移動しました',
+        toastRestored: '記憶を復元しました',
+        toastPromoted: '昇格済みにしました',
+        toastDismissed: '却下しました',
+        toastCopied: '昇格案をクリップボードにコピーしました',
+        toastSaved: '記憶を保存しました',
+        toastSwept: (e, p) => `期限掃除完了: ゴミ箱へ=${e}件, 完全削除=${p}件`,
+        toastSleepRunning: dry => dry ? '睡眠ドライランを実行中...' : '睡眠バッチを実行中...',
+        toastSleepDone: (dry, r) => `${dry ? '[ドライラン] ' : ''}走査 ${r.sessions_scanned}件 / 採択 ${r.memories_ingested}件 / 棄却 ${r.memories_rejected}件`
+      }
+    };
+
+    function detectInitialLangPref() {
+      const saved = localStorage.getItem('engram_lang');
+      if (saved === 'ja' || saved === 'en' || saved === 'system') return saved;
+      return 'system';
+    }
+
+    function resolveLang(pref) {
+      if (pref === 'ja' || pref === 'en') return pref;
+      return (navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+    }
+
+    function detectInitialTheme() {
+      const saved = localStorage.getItem('engram_theme');
+      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+      return 'system';
+    }
+
+    let langPref = detectInitialLangPref();
+    let lang = resolveLang(langPref);
+    let theme = detectInitialTheme();
     let currentTab = 'active';
     let sleepBusy = false;
     const memoryCache = new Map();
     const promoCache = new Map();
     const hdrs = { 'Content-Type': 'application/json', 'X-Engram-Client': 'ui' };
+
+    function t(key) {
+      return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+    }
+
+    function applyTheme(next) {
+      theme = next;
+      localStorage.setItem('engram_theme', theme);
+      const root = document.documentElement;
+      if (theme === 'system') {
+        root.removeAttribute('data-mlh-theme');
+      } else {
+        root.setAttribute('data-mlh-theme', theme);
+      }
+      document.querySelectorAll('[data-mlh-pref="theme"]').forEach(b => {
+        b.classList.toggle('is-active', b.dataset.value === theme);
+      });
+    }
+
+    function applyLang(nextPref) {
+      langPref = nextPref;
+      lang = resolveLang(langPref);
+      localStorage.setItem('engram_lang', langPref);
+      document.documentElement.lang = lang;
+      document.title = t('appTitle');
+      document.querySelectorAll('[data-mlh-pref="lang"]').forEach(b => {
+        b.classList.toggle('is-active', b.dataset.value === langPref);
+      });
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.getElementById('search-q').placeholder = t('phSearch');
+      document.getElementById('new-title').placeholder = t('phTitle');
+      document.getElementById('new-scope').placeholder = t('phScope');
+      document.getElementById('new-tags').placeholder = t('phTags');
+      document.getElementById('new-summary').placeholder = t('phSummary');
+      document.getElementById('new-detail').placeholder = t('phDetail');
+    }
 
     function toast(msg) {
       const el = document.getElementById('toast');
@@ -162,7 +374,7 @@
     }
 
     function ttlInfo(m) {
-      if (m.pinned || !m.expires_at) return { label: 'Pinned / No TTL', pct: 100, cls: '' };
+      if (m.pinned || !m.expires_at) return { label: t('pinnedNoTtl'), pct: 100, cls: '' };
       const now = Date.now();
       const exp = Date.parse(m.expires_at);
       const totalMs = (m.ttl_seconds || 14 * 86400) * 1000;
@@ -170,7 +382,7 @@
       const pct = Math.min(100, Math.round((remMs / totalMs) * 100));
       const days = (remMs / 86400000).toFixed(1);
       const cls = pct < 15 ? 'is-danger' : (pct < 40 ? 'is-warn' : '');
-      return { label: `${days}d left`, pct, cls };
+      return { label: t('daysLeft')(days), pct, cls };
     }
 
     async function apiGet(url) {
@@ -189,12 +401,12 @@
       document.getElementById('eg-subtitle').textContent =
         `Judge: ${d.judge_backend} | save_min=${d.config.thresholds.save_min} | DB: ${d.data_dir}/brain.sqlite`;
       document.getElementById('eg-stats').innerHTML = `
-        <div class="eg-stat"><div class="eg-stat-label">Active Memories</div><div class="eg-stat-val">${s.active_total}</div></div>
-        <div class="eg-stat"><div class="eg-stat-label">Profile / Pain</div><div class="eg-stat-val">${s.active_profile} / ${s.active_pain}</div></div>
-        <div class="eg-stat"><div class="eg-stat-label">Episodes</div><div class="eg-stat-val">${s.active_episode}</div></div>
-        <div class="eg-stat"><div class="eg-stat-label">Expiring &lt;48h</div><div class="eg-stat-val">${s.expiring_within_48h}</div></div>
-        <div class="eg-stat"><div class="eg-stat-label">Promotion Queue</div><div class="eg-stat-val">${s.pending_promotions}</div></div>
-        <div class="eg-stat"><div class="eg-stat-label">Trash (30d)</div><div class="eg-stat-val">${s.forgotten_trash}</div></div>
+        <div class="eg-stat"><div class="eg-stat-label">${esc(t('statActive'))}</div><div class="eg-stat-val">${s.active_total}</div></div>
+        <div class="eg-stat"><div class="eg-stat-label">${esc(t('statProfilePain'))}</div><div class="eg-stat-val">${s.active_profile} / ${s.active_pain}</div></div>
+        <div class="eg-stat"><div class="eg-stat-label">${esc(t('statEpisodes'))}</div><div class="eg-stat-val">${s.active_episode}</div></div>
+        <div class="eg-stat"><div class="eg-stat-label">${esc(t('statExpiring'))}</div><div class="eg-stat-val">${s.expiring_within_48h}</div></div>
+        <div class="eg-stat"><div class="eg-stat-label">${esc(t('statPromotions'))}</div><div class="eg-stat-val">${s.pending_promotions}</div></div>
+        <div class="eg-stat"><div class="eg-stat-label">${esc(t('statTrash'))}</div><div class="eg-stat-val">${s.forgotten_trash}</div></div>
       `;
     }
 
@@ -205,22 +417,22 @@
       const el = document.getElementById('active-list');
       memoryCache.clear();
       if (!d.items || d.items.length === 0) {
-        el.innerHTML = `<div class="eg-panel">No active memories yet. Click "Run Sleep Batch" or "+ New Memory".</div>`;
+        el.innerHTML = `<div class="eg-panel">${esc(t('emptyActive'))}</div>`;
         return;
       }
       el.innerHTML = d.items.map(m => {
         memoryCache.set(m.id, m);
-        const t = ttlInfo(m);
+        const ti = ttlInfo(m);
         const tags = (m.tags || []).map(x => `<span class="eg-chip">#${esc(x)}</span>`).join(' ');
-        const detailHtml = m.detail ? `<details><summary style="font-size:12px;color:var(--mlh-muted);cursor:pointer;">Detail</summary><div class="eg-card-detail">${esc(m.detail)}</div></details>` : '';
+        const detailHtml = m.detail ? `<details><summary style="font-size:12px;color:var(--mlh-muted);cursor:pointer;">${esc(t('detailLabel'))}</summary><div class="eg-card-detail">${esc(m.detail)}</div></details>` : '';
         return `
           <div class="eg-card" data-card-id="${esc(m.id)}">
             <div class="eg-card-top">
               <div><h3 class="eg-card-title">${esc(m.title)}</h3></div>
               <div class="eg-actions">
-                <button class="mlh-button is-small is-quiet" data-action="edit" data-id="${esc(m.id)}">Edit</button>
-                <button class="mlh-button is-small is-quiet" data-action="pin" data-id="${esc(m.id)}" data-next-pin="${!m.pinned}">${m.pinned ? 'Unpin' : 'Pin'}</button>
-                <button class="mlh-button is-small is-danger" data-action="forget" data-id="${esc(m.id)}">Forget</button>
+                <button class="mlh-button is-small is-quiet" data-action="edit" data-id="${esc(m.id)}">${esc(t('btnEdit'))}</button>
+                <button class="mlh-button is-small is-quiet" data-action="pin" data-id="${esc(m.id)}" data-next-pin="${!m.pinned}">${esc(m.pinned ? t('btnUnpin') : t('btnPin'))}</button>
+                <button class="mlh-button is-small is-danger" data-action="forget" data-id="${esc(m.id)}">${esc(t('btnForget'))}</button>
               </div>
             </div>
             <p class="eg-card-summary">${esc(m.summary)}</p>
@@ -229,9 +441,9 @@
               <span class="eg-chip" data-layer="${esc(m.layer)}">${esc(m.layer)}</span>
               <span class="eg-chip">${esc(m.scope)}</span>
               ${tags}
-              <span>score ${Number(m.importance).toFixed(2)}</span>
-              <span>recalled ${m.access_count}x</span>
-              <span><span class="eg-ttl-bar"><span class="eg-ttl-fill ${t.cls}" style="width:${t.pct}%"></span></span> ${esc(t.label)}</span>
+              <span>${esc(t('score')(Number(m.importance).toFixed(2)))}</span>
+              <span>${esc(t('recalled')(m.access_count))}</span>
+              <span><span class="eg-ttl-bar"><span class="eg-ttl-fill ${ti.cls}" style="width:${ti.pct}%"></span></span> ${esc(ti.label)}</span>
               <span class="eg-mono">${esc(m.source_host)}</span>
             </div>
             <div class="eg-edit-box eg-hidden" id="edit-${esc(m.id)}">
@@ -248,8 +460,8 @@
               <textarea class="eg-textarea" data-field="summary">${esc(m.summary)}</textarea>
               <textarea class="eg-textarea" data-field="detail" style="margin-top:8px;">${esc(m.detail || '')}</textarea>
               <div class="eg-actions" style="margin-top:8px;">
-                <button class="mlh-button is-small is-primary" data-action="save-edit" data-id="${esc(m.id)}">Save Changes</button>
-                <button class="mlh-button is-small is-quiet" data-action="cancel-edit" data-id="${esc(m.id)}">Cancel</button>
+                <button class="mlh-button is-small is-primary" data-action="save-edit" data-id="${esc(m.id)}">${esc(t('btnSaveChanges'))}</button>
+                <button class="mlh-button is-small is-quiet" data-action="cancel-edit" data-id="${esc(m.id)}">${esc(t('btnCancel'))}</button>
               </div>
             </div>
           </div>`;
@@ -261,7 +473,7 @@
       const el = document.getElementById('promo-list');
       promoCache.clear();
       if (!d.items || d.items.length === 0) {
-        el.innerHTML = `<div class="eg-panel">No promotion candidates in queue.</div>`;
+        el.innerHTML = `<div class="eg-panel">${esc(t('emptyPromos'))}</div>`;
         return;
       }
       el.innerHTML = d.items.map(p => {
@@ -271,13 +483,13 @@
           <div class="eg-card-top">
             <div>
               <h3 class="eg-card-title">[${esc(p.target_kind)}] ${esc(p.memory_title)}</h3>
-              <div class="eg-sub">Target hint: ${esc(p.target_hint)} | Status: ${esc(p.status)}</div>
+              <div class="eg-sub">${esc(t('targetHint')(p.target_hint, p.status))}</div>
             </div>
             <div class="eg-actions">
-              <button class="mlh-button is-small is-quiet" data-action="copy-promo" data-id="${esc(p.id)}">Copy</button>
+              <button class="mlh-button is-small is-quiet" data-action="copy-promo" data-id="${esc(p.id)}">${esc(t('btnCopy'))}</button>
               ${p.status === 'pending' ? `
-                <button class="mlh-button is-small is-primary" data-action="resolve-promo" data-id="${esc(p.id)}" data-approve="true">Approve</button>
-                <button class="mlh-button is-small is-danger" data-action="resolve-promo" data-id="${esc(p.id)}" data-approve="false">Dismiss</button>
+                <button class="mlh-button is-small is-primary" data-action="resolve-promo" data-id="${esc(p.id)}" data-approve="true">${esc(t('btnApprove'))}</button>
+                <button class="mlh-button is-small is-danger" data-action="resolve-promo" data-id="${esc(p.id)}" data-approve="false">${esc(t('btnDismiss'))}</button>
               ` : ''}
             </div>
           </div>
@@ -289,7 +501,7 @@
     async function loadAudit() {
       const d = await apiGet('/api/audit');
       document.getElementById('runs-table').innerHTML = `
-        <thead><tr><th>Host</th><th>Session</th><th>Lines</th><th>Status</th><th>Processed</th></tr></thead>
+        <thead><tr><th>${esc(t('thHost'))}</th><th>${esc(t('thSession'))}</th><th>${esc(t('thLines'))}</th><th>${esc(t('thStatus'))}</th><th>${esc(t('thProcessed'))}</th></tr></thead>
         <tbody>${(d.runs || []).map(r => `
           <tr>
             <td>${esc(r.host)}</td>
@@ -298,10 +510,10 @@
             <td>${esc(r.status)}</td>
             <td class="eg-mono">${esc(r.processed_at)}</td>
           </tr>
-        `).join('') || '<tr><td colspan="5">No sleep runs yet.</td></tr>'}</tbody>
+        `).join('') || `<tr><td colspan="5">${esc(t('emptyRuns'))}</td></tr>`}</tbody>
       `;
       document.getElementById('events-table').innerHTML = `
-        <thead><tr><th>Time</th><th>Event</th><th>Judge</th><th>Score</th><th>Reason</th></tr></thead>
+        <thead><tr><th>${esc(t('thTime'))}</th><th>${esc(t('thEvent'))}</th><th>${esc(t('thJudge'))}</th><th>${esc(t('thScore'))}</th><th>${esc(t('thReason'))}</th></tr></thead>
         <tbody>${(d.events || []).map(e => `
           <tr>
             <td class="eg-mono">${esc(e.created_at)}</td>
@@ -310,7 +522,7 @@
             <td>${e.score != null ? Number(e.score).toFixed(2) : '-'}</td>
             <td>${esc(e.reason)}</td>
           </tr>
-        `).join('') || '<tr><td colspan="5">No audit events yet.</td></tr>'}</tbody>
+        `).join('') || `<tr><td colspan="5">${esc(t('emptyEvents'))}</td></tr>`}</tbody>
       `;
     }
 
@@ -318,7 +530,7 @@
       const d = await apiGet('/api/memories?status=forgotten');
       const el = document.getElementById('trash-list');
       if (!d.items || d.items.length === 0) {
-        el.innerHTML = `<div class="eg-panel">Trash is empty.</div>`;
+        el.innerHTML = `<div class="eg-panel">${esc(t('emptyTrash'))}</div>`;
         return;
       }
       el.innerHTML = d.items.map(m => `
@@ -326,11 +538,11 @@
           <div class="eg-card-top">
             <div><h3 class="eg-card-title">${esc(m.title)}</h3></div>
             <div class="eg-actions">
-              <button class="mlh-button is-small is-primary" data-action="restore" data-id="${esc(m.id)}">Restore</button>
+              <button class="mlh-button is-small is-primary" data-action="restore" data-id="${esc(m.id)}">${esc(t('btnRestore'))}</button>
             </div>
           </div>
           <p class="eg-card-summary">${esc(m.summary)}</p>
-          <div class="eg-meta"><span class="eg-chip" data-layer="${esc(m.layer)}">${esc(m.layer)}</span><span>updated ${esc(m.updated_at)}</span></div>
+          <div class="eg-meta"><span class="eg-chip" data-layer="${esc(m.layer)}">${esc(m.layer)}</span><span>${esc(t('updated')(m.updated_at))}</span></div>
         </div>
       `).join('');
     }
@@ -343,8 +555,18 @@
       if (currentTab === 'trash') await loadTrash();
     }
 
-    // Event delegation avoids unsafe inline onclick quoting bugs
     document.addEventListener('click', async (ev) => {
+      const prefBtn = ev.target.closest('button[data-mlh-pref]');
+      if (prefBtn) {
+        if (prefBtn.dataset.mlhPref === 'lang') {
+          applyLang(prefBtn.dataset.value);
+          refreshAll();
+        } else if (prefBtn.dataset.mlhPref === 'theme') {
+          applyTheme(prefBtn.dataset.value);
+        }
+        return;
+      }
+
       const btn = ev.target.closest('button[data-action]');
       if (!btn) return;
       const action = btn.dataset.action;
@@ -369,31 +591,31 @@
         };
         const res = await apiPost('/api/memories/update', payload);
         if (res.error) { toast('Error: ' + res.error); return; }
-        toast('Updated memory');
+        toast(t('toastUpdated'));
         refreshAll();
       } else if (action === 'pin') {
         const pinned = btn.dataset.nextPin === 'true';
         await apiPost('/api/memories/pin', { id, pinned });
-        toast(pinned ? 'Pinned memory' : 'Unpinned memory');
+        toast(pinned ? t('toastPinned') : t('toastUnpinned'));
         refreshAll();
       } else if (action === 'forget') {
         await apiPost('/api/memories/forget', { id });
-        toast('Moved to 30-day trash');
+        toast(t('toastForgot'));
         refreshAll();
       } else if (action === 'restore') {
         await apiPost('/api/memories/restore', { id });
-        toast('Restored memory');
+        toast(t('toastRestored'));
         refreshAll();
       } else if (action === 'copy-promo') {
         const p = promoCache.get(id);
         if (p) {
           await navigator.clipboard.writeText(p.proposal_text);
-          toast('Copied proposal to clipboard');
+          toast(t('toastCopied'));
         }
       } else if (action === 'resolve-promo') {
         const approve = btn.dataset.approve === 'true';
         await apiPost('/api/promotions/resolve', { id, approve });
-        toast(approve ? 'Marked promoted' : 'Dismissed');
+        toast(approve ? t('toastPromoted') : t('toastDismissed'));
         refreshAll();
       }
     });
@@ -402,8 +624,8 @@
       btn.addEventListener('click', () => {
         currentTab = btn.dataset.tab;
         document.querySelectorAll('.eg-tab').forEach(b => b.classList.toggle('is-active', b === btn));
-        ['active', 'promotions', 'audit', 'trash'].forEach(t => {
-          document.getElementById('tab-' + t).classList.toggle('eg-hidden', t !== currentTab);
+        ['active', 'promotions', 'audit', 'trash'].forEach(tb => {
+          document.getElementById('tab-' + tb).classList.toggle('eg-hidden', tb !== currentTab);
         });
         refreshAll();
       });
@@ -431,14 +653,14 @@
       document.getElementById('new-summary').value = '';
       document.getElementById('new-detail').value = '';
       document.getElementById('add-panel').classList.add('eg-hidden');
-      toast('Saved memory');
+      toast(t('toastSaved'));
       refreshAll();
     });
 
     document.getElementById('btn-sweep').addEventListener('click', async () => {
       const res = await apiPost('/api/sweep', {});
       if (res.error) { toast('Sweep error: ' + res.error); return; }
-      toast(`Swept: expired=${res.expired_to_trash}, purged=${res.trash_purged}`);
+      toast(t('toastSwept')(res.expired_to_trash, res.trash_purged));
       refreshAll();
     });
 
@@ -448,11 +670,11 @@
       const b1 = document.getElementById('btn-sleep-dry');
       const b2 = document.getElementById('btn-sleep-run');
       b1.disabled = true; b2.disabled = true;
-      toast(dryRun ? 'Running Sleep Dry-Run...' : 'Running Sleep Batch...');
+      toast(t('toastSleepRunning')(dryRun));
       try {
         const rep = await apiPost('/api/sleep', { dry_run: dryRun, max_sessions: 10 });
         if (rep.error) { toast('Sleep error: ' + rep.error); return; }
-        toast(`${dryRun ? '[Dry-Run] ' : ''}Scanned ${rep.sessions_scanned}, ingested ${rep.memories_ingested}, rejected ${rep.memories_rejected}`);
+        toast(t('toastSleepDone')(dryRun, rep));
         refreshAll();
       } finally {
         sleepBusy = false;
@@ -462,6 +684,8 @@
     document.getElementById('btn-sleep-dry').addEventListener('click', () => triggerSleep(true));
     document.getElementById('btn-sleep-run').addEventListener('click', () => triggerSleep(false));
 
+    applyTheme(theme);
+    applyLang(langPref);
     refreshAll();
   </script>
 </body>

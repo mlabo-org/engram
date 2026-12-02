@@ -70,8 +70,8 @@ ENGRAM_SIGN_IDENTITY="Your Code Signing Identity" ./scripts/build.sh
 ./bin/engram remember --title "Build rule" --summary "Always run tests before tagging" --layer pain
 ./bin/engram status
 
-# 6. Open the local HTML viewer on 127.0.0.1 (4 tabs: Active / Promotion / Audit / Trash)
-./bin/engram ui --open
+# 6. Open the local HTML viewer on 127.0.0.1:17420 (safely replaces any existing viewer, detaches, and opens)
+./bin/engram ui --detach --open
 ```
 
 ### Hands-Free Background Operation (macOS)
@@ -103,7 +103,7 @@ Persistent state is stored outside the repository under `--data-dir`, `ENGRAM_DA
 
 - **Local-first storage**: All memories, checkpoints, and audit events stay in your local `brain.sqlite`. The built-in HTML viewer binds strictly to `127.0.0.1` and requires an `X-Engram-Client: ui` header on mutating `POST` requests.
 - **External calls when Jev is enabled**: If `typesafe-keychain` is present and `judge_mode` is `"auto"` or `"jev"`, sanitized turn excerpts (with transport tags stripped and secret patterns redacted) are sent to the TypeSafe API via `typesafe-keychain`. Set `"judge_mode": "local"` in `config.json` for 100% offline operation.
-- **Viewer UI locale**: The viewer interface labels are in English; stored memories and search (FTS5 `trigram` + short-query `LIKE` fallback) fully support both English and Japanese (CJK) text.
+- **Viewer UI locale & theme**: The viewer supports instant **Japanese / English (`日本語` / `EN`)** switching and **Auto / Light / Dark** theme switching (persisted in `localStorage`), and stored memories/search (FTS5 `trigram` + short-query `LIKE` fallback) fully support both English and Japanese (CJK) text.
 - **Scheduler OS support**: `engram schedule` manages macOS `launchd` agents. Linux users should schedule `engram sleep` via `systemd` user timers or `cron`.
 - **No built-in LLM summarizer yet**: v0.1 focuses on deterministic SQLite storage, TTL lifecycle, and L0/L1 gatekeeping; summaries are extracted directly from cleaned turn text without invoking an extra generative LLM.
 

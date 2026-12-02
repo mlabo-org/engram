@@ -70,8 +70,8 @@ ENGRAM_SIGN_IDENTITY="Your Code Signing Identity" ./scripts/build.sh
 ./bin/engram remember --title "設計方針" --summary "反復作業だけを構造化する" --layer profile
 ./bin/engram status
 
-# 6. ローカル HTML ビューアを 127.0.0.1 で起動（Active / Promotion / Audit / Trash の 4 タブ）
-./bin/engram ui --open
+# 6. ローカル HTML ビューアを 127.0.0.1:17420 で起動（既存のビューアがあれば安全に停止→1 台だけデタッチ起動して開く）
+./bin/engram ui --detach --open
 ```
 
 ### 完全放置のバックグラウンド自動睡眠（macOS）
@@ -103,7 +103,7 @@ macOS の `launchd` エージェント（`dev.engram.sleep`）を登録すると
 
 - **ローカル完結ストレージ**：記憶・チェックポイント・監査ログはすべてローカルの `brain.sqlite` に保存されます。HTML ビューアは `127.0.0.1` のみにバインドし、更新系 `POST` には `X-Engram-Client: ui` ヘッダを要求します。
 - **Jev 有効時の外部通信**：`typesafe-keychain` が利用可能かつ `judge_mode` が `"auto"` または `"jev"` の場合、輸送タグ除去・シークレット自動マスク済みの抜粋が `typesafe-keychain` 経由で TypeSafe API へ送信されます。完全オフラインで運用する場合は `config.json` で `"judge_mode": "local"` を指定してください。
-- **ビューア UI の表示言語**：画面ラベルは英語ベースですが、保存データおよび全文検索（FTS5 `trigram`＋短語 `LIKE` 補助）は日本語・英語の両方に対応しています。
+- **ビューア UI の言語・テーマ**：画面右上のトグルから **日本語 / English** 切り替えと **自動 / ライト / ダーク** の明るさ切り替えに対応しています（`localStorage` 保存）。全文検索（FTS5 `trigram`＋短語 `LIKE` 補助）も日英両対応です。
 - **自動スケジューラの OS 対応**：`engram schedule` は macOS の `launchd` 専用です。Linux では `systemd` user timer または `cron` から `engram sleep` を実行してください。
 - **LLM 要約圧縮は未搭載（v0.1）**：v0.1 は SQLite 管理・TTL ライフサイクル・L0/L1 検問に特化しており、追加の生成 LLM による文章要約は行わず整形済みの発話抜粋を保持します。
 

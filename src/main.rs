@@ -105,12 +105,20 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
-    /// Launch local HTML viewer on 127.0.0.1
+    /// Launch local HTML viewer on 127.0.0.1 (replaces any existing Engram viewer first)
     Ui {
-        #[arg(long, default_value_t = 0)]
-        port: u16,
+        /// Port to bind (defaults to 17420 with fallback to an ephemeral port; pass 0 for ephemeral)
+        #[arg(long)]
+        port: Option<u16>,
+        /// Open viewer URL in the OS default browser
         #[arg(long)]
         open: bool,
+        /// Detach viewer into background and return immediately with URL/PID
+        #[arg(long)]
+        detach: bool,
+        /// Internal flag: do not stop existing viewer (used by detached child after parent already stopped it)
+        #[arg(long, hide = true)]
+        no_replace: bool,
     },
     /// Export active memories as JSON
     Export,
@@ -390,7 +398,18 @@ fn run() -> Result<(), String> {
             }
             Ok(())
         }),
-        Commands::Ui { port, open } => ui::serve_ui(&data_dir, port, open),
+        Commands::Ui {
+            port,
+            open,
+            detach,
+            no_replace,
+        } => {
+            if detach {
+                ui::spawn_detached_ui(&data_dir, port, open)
+            } else {
+                ui::serve_ui(&data_dir, port, open, !no_replace)
+            }
+        }
         Commands::Export => {
             let db = BrainDb::open(&data_dir.join("brain.sqlite"))?;
             let items = db.list_memories(Some("active"), None, None, 1000)?;
